@@ -1,15 +1,8 @@
 # Honorarrechner
 
-Desktop-App für lokale Honorarkalkulationen, anpassbare Preise und PDF-Export.
-Die Startanleitung für die Desktop-App steht in [app/Starten.txt](app/Starten.txt).
+Desktop-App für lokale Honorarkalkulationen in der Steuerberatung mit anpassbaren Preisen und PDF-Export.
 
-## Website
+- [Landingpage mit Downloads und Beispiel-PDF](https://therealdeltrex.github.io/Honorarrechner/)
+- [Startanleitung](app/Starten.txt)
 
-Die statische Landingpage liegt in `docs/`. GitHub Pages veröffentlicht
-`main` aus dem Ordner `/docs`. `devversion` ist der Entwicklungsbranch.
-
-Lokaler Start der Website aus dem Repository:
-
-```sh
-python3 -m http.server 3000 --directory docs
-```
+Der App-Code liegt in `app/`, die Landingpage in `docs/`. GitHub Pages veröffentlicht aus `main`. Für die Entwicklung gibt es den Branch `devversion`.
