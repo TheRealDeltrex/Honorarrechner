@@ -19,8 +19,8 @@ a:focus-visible { outline: 3px solid #287052; outline-offset: 5px; }
 .wrap { width: min(100% - 3rem, 76rem); margin-inline: auto; }
 .masthead { border-bottom: 1px solid var(--line); }
 .bar, .foot { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 4.65rem; }
-.brand { display: inline-flex; gap: .75rem; align-items: center; font-weight: 750; text-decoration: none; }
-.brand-mark { display: block; flex: none; width: 2rem; height: auto; }
+.brand { display: block; flex: none; }
+.brand-logo { display: block; width: clamp(9rem, 26vw, 13rem); height: auto; }
 nav { display: flex; gap: clamp(.85rem, 3vw, 2rem); }
 nav a, .foot a { color: var(--muted); text-underline-offset: .25em; }
 nav a { font-size: .95rem; text-decoration: none; }
@@ -66,6 +66,7 @@ dd { color: var(--muted); margin: .2rem 0 0; }
 code { font-size: .9em; overflow-wrap: anywhere; }
 footer { border-top: 1px solid var(--line); }
 .foot { color: var(--muted); font-size: .9rem; }
+.credit { color: var(--muted); font-size: .85rem; text-align: center; margin-block: 0; padding-bottom: 1.2rem; }
 
 @media (max-width: 50rem) {
   .hero { grid-template-columns: 1fr; gap: 2rem; }

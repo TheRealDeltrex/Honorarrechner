@@ -79,8 +79,9 @@ class App:
         stil.configure(".", font=(self.schrifttyp, 10), foreground=DUNKEL,
                        background=HINTERGRUND, troughcolor=HINTERGRUND, bordercolor=LINIE)
         stil.configure("TNotebook", borderwidth=0)
-        stil.configure("TNotebook.Tab", padding=(14, 8), background="#e1ecea")
-        stil.map("TNotebook.Tab", background=[("selected", WEISS)], foreground=[("selected", AKZENT)])
+        stil.configure("TNotebook.Tab", padding=(14, 7), background="#e1ecea")
+        stil.map("TNotebook.Tab", padding=[("selected", (22, 11))],
+                 background=[("selected", WEISS)], foreground=[("selected", AKZENT)])
         stil.configure("Karte.TFrame", background=WEISS)
         stil.configure("Karte.TLabel", background=WEISS)
         stil.configure("Karte.TCheckbutton", background=WEISS, padding=(0, 3))
