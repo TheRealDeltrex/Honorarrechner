@@ -19,16 +19,15 @@ a:focus-visible { outline: 3px solid #287052; outline-offset: 5px; }
 .wrap { width: min(100% - 3rem, 76rem); margin-inline: auto; }
 .masthead { border-bottom: 1px solid var(--line); }
 .bar, .foot { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 4.65rem; }
-.brand { font-weight: 750; text-decoration: none; }
+.brand { display: inline-flex; gap: .75rem; align-items: center; font-weight: 750; text-decoration: none; }
+.brand-mark { width: 2rem; height: 2rem; }
 nav { display: flex; gap: clamp(.85rem, 3vw, 2rem); }
 nav a, .foot a { color: var(--muted); text-underline-offset: .25em; }
 nav a { font-size: .95rem; text-decoration: none; }
 nav a:hover { text-decoration: underline; }
 
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(22rem, .78fr); align-items: center; gap: clamp(2.5rem, 7vw, 7rem); padding-block: clamp(3rem, 8vw, 7rem); }
-.hero-brand { display: flex; align-items: center; gap: .95rem; margin-bottom: 1.1rem; }
-.hero-logo { display: block; width: clamp(5.25rem, 11vw, 8rem); height: auto; }
-.category { color: #28523a; font-size: .92rem; font-weight: 700; margin: 0; }
+.category { color: #28523a; font-size: .92rem; font-weight: 700; margin: 0 0 1rem; }
 h1, h2, h3 { margin: 0; line-height: 1.04; letter-spacing: -.05em; }
 h1 { font-size: clamp(3.55rem, 7.2vw, 7.1rem); font-weight: 750; }
 h2 { font-size: clamp(2.1rem, 4.45vw, 4.5rem); font-weight: 720; }
