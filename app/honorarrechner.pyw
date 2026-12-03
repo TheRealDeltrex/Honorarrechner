@@ -29,6 +29,8 @@ class App:
     def __init__(self, root):
         self.root = root
         self.root.title("Honorarrechner")
+        self.logo = tk.PhotoImage(master=root, file=str(Path(__file__).with_name("logo.png")))
+        self.root.iconphoto(True, self.logo)
         self.root.geometry("1120x790")
         self.root.minsize(890, 625)
         self.root.configure(bg=HINTERGRUND)
@@ -51,9 +53,12 @@ class App:
         self.stile()
         kopf = tk.Frame(root, bg=DUNKEL, padx=27, pady=16)
         kopf.pack(fill="x")
-        tk.Label(kopf, text="Honorarrechner", font=(self.schrifttyp, 23, "bold"),
+        tk.Label(kopf, image=self.logo, bg=DUNKEL, borderwidth=0).pack(side="left", padx=(0, 12))
+        titel = tk.Frame(kopf, bg=DUNKEL)
+        titel.pack(side="left", fill="x")
+        tk.Label(titel, text="Honorarrechner", font=(self.schrifttyp, 23, "bold"),
                  bg=DUNKEL, fg=WEISS).pack(anchor="w")
-        self.profil_info = tk.Label(kopf, font=(self.schrifttyp, 10), bg=DUNKEL, fg="#c8e7e1")
+        self.profil_info = tk.Label(titel, font=(self.schrifttyp, 10), bg=DUNKEL, fg="#c8e7e1")
         self.profil_info.pack(anchor="w", pady=(3, 0))
         self.tabs = ttk.Notebook(root)
         self.tabs.pack(expand=True, fill="both", padx=22, pady=(17, 7))

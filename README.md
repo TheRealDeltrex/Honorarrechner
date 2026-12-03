@@ -2,6 +2,8 @@
 
 Desktop-App für lokale Honorarkalkulationen in der Steuerberatung mit anpassbaren Preisen und PDF-Export.
 
+[![Honorarrechner](docs/logo.png)](https://therealdeltrex.github.io/Honorarrechner/)
+
 - [Landingpage mit Downloads und Beispiel-PDF](https://therealdeltrex.github.io/Honorarrechner/)
 - [Startanleitung](app/Starten.txt)
 
