@@ -1,0 +1,49 @@
+HONORARRECHNER
+==============
+
+Windows 64 Bit – fertiges Paket
+1. Honorarrechner-Windows-x64.zip vollständig in einen Ordner entpacken.
+2. Im entpackten Ordner Honorarrechner.exe öffnen. Die Ordner Programm und
+   Laufzeit gehören daneben. Python ist in diesem Paket enthalten.
+
+macOS und Linux – Paket mit Python
+Voraussetzung ist Python 3.10 oder neuer mit Tkinter. Auf Debian und Ubuntu
+heißt das Tkinter-Paket python3-tk. Unter macOS enthält die Python-Installation
+von python.org Tkinter.
+
+Im entpackten Ordner einmal ausführen:
+  python3 -m venv .venv
+  .venv/bin/python -m pip install -r Anforderungen.txt
+
+Anschließend starten:
+  .venv/bin/python honorarrechner.pyw
+
+Kalkulation
+Leistung wählen und die Bemessungsgrundlage eintragen. Optionale Leistungen
+und Mandatsdaten ergänzen. „PDF speichern...“ berechnet die aktuellen Eingaben
+und erstellt direkt eine A4-PDF. Die App rechnet lokal. Mandatsdaten werden
+in der laufenden App und nur auf Wunsch in der PDF verwendet.
+
+Preisoptionen
+Im Reiter „Optionen“ lassen sich Tarife filtern oder suchen. Aktueller Preis
+und Werkspreis stehen nebeneinander. Einen Eintrag auswählen, den neuen
+Wert eingeben und „Preis übernehmen“ klicken. Die Änderung wird sofort im
+lokalen Preisprofil gespeichert und für die nächste Berechnung verwendet.
+„Nur geänderte“ zeigt die Abweichungen vom Werkspreis an.
+
+„Preise exportieren...“ schreibt das vollständige Profil als JSON-Datei.
+„Preise importieren...“ lädt ein Preisprofil aus einer solchen Datei. Das
+Profil enthält ausschließlich Preise und keine Mandats- oder Eingabedaten.
+Einzelne Preise können direkt auf Werkseinstellungen zurückgesetzt werden.
+„Alle Werkspreise wiederherstellen“ setzt das vollständige Profil zurück.
+
+Berechnungsbasis
+Die Werkspreise beruhen auf den öffentlich abrufbaren Tarifdaten des
+PBS-Honorarrechners (abgerufen am 03.12.2026):
+https://pb-steuern.de/honorarrechner/
+
+Die App enthält Kalkulationen für Einkommensteuer, sechs Abschluss- und
+Feststellungsvarianten, Lohnbuchhaltung, Finanzbuchhaltung und die
+veröffentlichten Beratungsbeispiele. Zusatzpositionen aus der separaten
+Sonderleistungsübersicht können über die manuelle Korrektur aufgenommen
+werden. Die App berechnet eine unverbindliche Honorarkalkulation.
