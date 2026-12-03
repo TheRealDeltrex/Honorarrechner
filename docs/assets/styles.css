@@ -20,7 +20,7 @@ a:focus-visible { outline: 3px solid #287052; outline-offset: 5px; }
 .masthead { border-bottom: 1px solid var(--line); }
 .bar, .foot { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 4.65rem; }
 .brand { display: inline-flex; gap: .75rem; align-items: center; font-weight: 750; text-decoration: none; }
-.brand-mark { width: 2rem; height: 2rem; }
+.brand-mark { display: block; flex: none; width: 2rem; height: auto; }
 nav { display: flex; gap: clamp(.85rem, 3vw, 2rem); }
 nav a, .foot a { color: var(--muted); text-underline-offset: .25em; }
 nav a { font-size: .95rem; text-decoration: none; }
