@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 from tkinter import filedialog, font, messagebox, ttk
 
+from html_export import html_erstellen
 from pdf_export import pdf_erstellen
 from rechner import (
     atomar_schreiben, berechnen, cent, deutsch, euro, preisdifferenzen,
@@ -43,6 +44,7 @@ class App:
         self.zusatz = {}
         self.entwurf = {}
         self.aktuelle_form = None
+        self.aktualisierung = None
         self.fokus_preis = None
         self.status = tk.StringVar()
         try:
@@ -144,8 +146,13 @@ class App:
         self.details.configure(state="disabled")
         knoepfe = ttk.Frame(rechts, style="Karte.TFrame")
         knoepfe.grid(sticky="ew", pady=(12, 0))
-        ttk.Button(knoepfe, text="Berechnen", command=self.auswerten).pack(side="left")
-        ttk.Button(knoepfe, text="PDF speichern...", style="Akzent.TButton", command=self.pdf_speichern).pack(side="right")
+        pdf = ttk.Button(knoepfe, text="PDF speichern...", style="Akzent.TButton",
+                         command=self.pdf_speichern, state="disabled")
+        html = ttk.Button(knoepfe, text="HTML speichern...",
+                          command=self.html_speichern, state="disabled")
+        html.pack(side="right")
+        pdf.pack(side="right", padx=(0, 8))
+        self.export_buttons = pdf, html
         self.form_aufbauen()
 
     def form_scroll(self, event):
@@ -229,18 +236,21 @@ class App:
             eintrag(key, name, zeile, str(date.today().year) if key == "jahr" else "")
             zeile += 1
         for var in (*self.eingaben.values(), *self.zusatz.values()):
-            var.trace_add("write", self.ergebnis_verwerfen)
+            var.trace_add("write", self.neu_berechnen)
         self.canvas.yview_moveto(0)
-        self.ergebnis_verwerfen()
+        self.neu_berechnen()
 
     def beratung_geaendert(self, _event):
         self.eingaben["basis1"].set("")
         self.form_aufbauen()
 
-    def ergebnis_verwerfen(self, *_args):
-        self.ergebnis_titel.configure(text="Honorar")
-        self.summe.configure(text="-")
-        self.detail_text("Angaben erfassen und auf Berechnen klicken.")
+    def neu_berechnen(self, *_args):
+        if self.aktualisierung is None:
+            self.aktualisierung = self.root.after_idle(self.live_auswerten)
+
+    def live_auswerten(self):
+        self.aktualisierung = None
+        self.auswerten()
 
     def detail_text(self, text):
         self.details.configure(state="normal")
@@ -254,7 +264,10 @@ class App:
         zusatz = {}
         try:
             for i, name in enumerate(self.basisnamen, 1):
-                wert = zahl(self.eingaben[f"basis{i}"].get(), name)
+                eingabe = self.eingaben[f"basis{i}"].get()
+                if not eingabe.strip():
+                    raise ValueError(f"{name}: Bitte einen Wert eingeben.")
+                wert = zahl(eingabe, name)
                 if (modul == LOHN or name == "Minuten") and (wert < 1 or wert % 1):
                     raise ValueError(f"{name}: Bitte eine positive ganze Zahl eingeben.")
                 basis.append(cent(wert))
@@ -270,8 +283,11 @@ class App:
             ergebnis = berechnen(modul, basis, zusatz, korrektur, self.eingaben["grund"].get().strip(),
                                  self.preise, beratung)
         except ValueError as fehler:
-            self.status.set(str(fehler))
+            self.ergebnis_titel.configure(text="Honorar")
+            self.summe.configure(text="-")
             self.detail_text(str(fehler))
+            for button in self.export_buttons:
+                button.state(["disabled"])
             return None
         self.ergebnis_titel.configure(text=f"Honorar {ergebnis.zeitraum}")
         self.summe.configure(text="\n".join(f"{name}  {wert.replace('€', 'EUR')}" for name, wert in ergebnis.zeilen()))
@@ -279,26 +295,35 @@ class App:
         if ergebnis.monat is not None:
             info.append(f"Gerundeter Monatsbetrag\n{euro(ergebnis.monat)} netto")
         self.detail_text("\n\n".join(info))
-        self.status.set("Kalkulation aktualisiert.")
+        for button in self.export_buttons:
+            button.state(["!disabled"])
         return ergebnis
 
     def pdf_speichern(self):
+        self.kalkulation_speichern("PDF", pdf_erstellen)
+
+    def html_speichern(self):
+        self.kalkulation_speichern("HTML", html_erstellen)
+
+    def kalkulation_speichern(self, formatname, erstellen):
         ergebnis = self.auswerten()
         if ergebnis is None:
             return
+        endung = "." + formatname.lower()
         ziel = filedialog.asksaveasfilename(parent=self.root, title="Honorarkalkulation speichern",
-                                            initialfile=f"Honorarkalkulation-{date.today().isoformat()}.pdf",
-                                            defaultextension=".pdf", filetypes=[("PDF-Dokument", "*.pdf")])
+                                            initialfile=f"Honorarkalkulation-{date.today().isoformat()}{endung}",
+                                            defaultextension=endung,
+                                            filetypes=[(f"{formatname}-Dokument", f"*{endung}")])
         if not ziel:
             return
         mandant = [(name, self.eingaben[key].get().strip()) for key, name in
                    (("mandant", "Firma / Name"), ("strasse", "Straße"), ("ort", "PLZ und Ort"), ("jahr", "Leistungsjahr"))]
         try:
-            atomar_schreiben(Path(ziel), pdf_erstellen(ergebnis, mandant))
+            atomar_schreiben(Path(ziel), erstellen(ergebnis, mandant))
         except (OSError, ValueError) as fehler:
-            messagebox.showerror("PDF speichern", str(fehler), parent=self.root)
+            messagebox.showerror(f"{formatname} speichern", str(fehler), parent=self.root)
             return
-        self.status.set(f"PDF gespeichert · {ziel}")
+        self.status.set(f"{formatname} gespeichert · {ziel}")
 
     def optionen_ansicht(self):
         seite = self.optionen_tab
@@ -436,7 +461,7 @@ class App:
         profil_schreiben(self.profil, neu, vollstaendig=False)
         self.preise = neu
         self.preisliste_anzeigen()
-        self.ergebnis_verwerfen()
+        self.neu_berechnen()
         self.status.set(status)
 
     def preise_importieren(self):

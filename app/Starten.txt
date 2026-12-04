@@ -19,10 +19,11 @@ Anschließend starten:
   .venv/bin/python honorarrechner.pyw
 
 Kalkulation
-Leistung wählen und die Bemessungsgrundlage eintragen. Optionale Leistungen
-und Mandatsdaten ergänzen. „PDF speichern...“ berechnet die aktuellen Eingaben
-und erstellt direkt eine A4-PDF. Die App rechnet lokal. Mandatsdaten werden
-in der laufenden App und nur auf Wunsch in der PDF verwendet.
+Leistung wählen und die Bemessungsgrundlage eintragen. Die App berechnet das
+Honorar bei jeder Eingabe automatisch und lokal. Optionale Leistungen und
+Mandatsdaten ergänzen. „PDF speichern...“ erstellt eine A4-PDF. „HTML
+speichern...“ erstellt eine eigenständige HTML-Datei, die sich offline öffnen
+lässt. Mandatsdaten erscheinen auf Wunsch in der exportierten Datei.
 
 Preisoptionen
 Im Reiter „Optionen“ lassen sich Tarife filtern oder suchen. Einen Eintrag
