@@ -28,10 +28,9 @@ nav a:hover { text-decoration: underline; }
 
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(22rem, .78fr); align-items: center; gap: clamp(2.5rem, 7vw, 7rem); padding-block: clamp(3rem, 8vw, 7rem); }
 .category { color: #28523a; font-size: .92rem; font-weight: 700; margin: 0 0 1rem; }
-h1, h2, h3 { margin: 0; line-height: 1.04; letter-spacing: -.05em; }
-h1 { font-size: clamp(2rem, 4vw, 3.75rem); font-weight: 750; text-wrap: balance; }
-h2 { font-size: clamp(2.1rem, 4.45vw, 4.5rem); font-weight: 720; }
-h3 { font-size: 1.6rem; }
+h1, h2, h3 { margin: 0; font-size: clamp(2rem, 4vw, 3.75rem); line-height: 1.04; letter-spacing: -.05em; }
+h1 { font-weight: 750; text-wrap: balance; }
+h2 { font-weight: 720; }
 .lead { font-size: clamp(1.05rem, 1.6vw, 1.25rem); color: var(--muted); max-width: 32rem; margin-block: 1.45rem 1.85rem; }
 .actions { display: flex; flex-wrap: wrap; gap: .75rem; }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: .68rem 1.12rem; border: 1px solid transparent; border-radius: .42rem; text-decoration: none; font-weight: 720; text-align: center; }
