@@ -80,7 +80,6 @@ def pdf_erstellen(ergebnis, mandant):
     if ergebnis.monat is not None:
         monat_brutto = ergebnis.monat + cent(ergebnis.monat * ergebnis.ust_satz / 100)
         inhalt += [Spacer(1, 9), p(f"Gerundeter Monatsbetrag · {euro(ergebnis.monat)} netto · {euro(monat_brutto)} brutto", klein)]
-    inhalt += [Spacer(1, 14), p("Unverbindliche Kalkulation.", klein)]
 
     def fuss(canvas, dokument):
         canvas.setStrokeColor(LINIE)
