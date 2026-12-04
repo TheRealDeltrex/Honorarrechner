@@ -1,4 +1,4 @@
-"""Werkspreise aus der öffentlichen PBS-Kalkulation, Stand 03.12.2026."""
+"""Initialdaten aus der öffentlichen PBS-Kalkulation, Stand 03.12.2026."""
 
 import csv
 from bisect import bisect_left

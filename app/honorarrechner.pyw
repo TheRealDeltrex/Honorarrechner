@@ -54,12 +54,8 @@ class App:
         kopf = tk.Frame(root, bg=DUNKEL, padx=27, pady=16)
         kopf.pack(fill="x")
         tk.Label(kopf, image=self.logo, bg=DUNKEL, borderwidth=0).pack(side="left", padx=(0, 12))
-        titel = tk.Frame(kopf, bg=DUNKEL)
-        titel.pack(side="left", fill="x")
-        tk.Label(titel, text="Honorarrechner", font=(self.schrifttyp, 23, "bold"),
-                 bg=DUNKEL, fg=WEISS).pack(anchor="w")
-        self.profil_info = tk.Label(titel, font=(self.schrifttyp, 10), bg=DUNKEL, fg="#c8e7e1")
-        self.profil_info.pack(anchor="w", pady=(3, 0))
+        tk.Label(kopf, text="Honorarrechner", font=(self.schrifttyp, 23, "bold"),
+                 bg=DUNKEL, fg=WEISS).pack(side="left")
         self.tabs = ttk.Notebook(root)
         self.tabs.pack(expand=True, fill="both", padx=22, pady=(17, 7))
         self.rechner_tab = ttk.Frame(self.tabs, padding=14)
@@ -69,7 +65,6 @@ class App:
         ttk.Label(root, textvariable=self.status, style="Hinweis.TLabel", wraplength=825).pack(fill="x", padx=26, pady=(2, 10))
         self.rechner_ansicht()
         self.optionen_ansicht()
-        self.profil_anzeige()
         root.bind("<Control-s>", lambda _event: self.aktion_speichern())
         root.bind("<Command-s>", lambda _event: self.aktion_speichern())
 
@@ -299,7 +294,7 @@ class App:
         mandant = [(name, self.eingaben[key].get().strip()) for key, name in
                    (("mandant", "Firma / Name"), ("strasse", "Straße"), ("ort", "PLZ und Ort"), ("jahr", "Leistungsjahr"))]
         try:
-            atomar_schreiben(Path(ziel), pdf_erstellen(ergebnis, mandant, bool(preisdifferenzen(self.preise))))
+            atomar_schreiben(Path(ziel), pdf_erstellen(ergebnis, mandant))
         except (OSError, ValueError) as fehler:
             messagebox.showerror("PDF speichern", str(fehler), parent=self.root)
             return
@@ -327,13 +322,13 @@ class App:
         rahmen.grid(sticky="nsew")
         bar = ttk.Scrollbar(rahmen, orient="vertical")
         bar.pack(side="right", fill="y")
-        self.liste = ttk.Treeview(rahmen, columns=("gruppe", "name", "wert", "werk"),
+        self.liste = ttk.Treeview(rahmen, columns=("gruppe", "name", "wert", "initial"),
                                   show="headings", selectmode="browse", yscrollcommand=bar.set)
         for key, titel, breite in (
             ("gruppe", "Tarifbereich", 275), ("name", "Preis / Staffelgrenze", 310),
-            ("wert", "Aktuell", 110), ("werk", "Werkspreis", 110),
+            ("wert", "Aktuell", 110), ("initial", "Initialdaten", 110),
         ):
-            zahlen = key in ("wert", "werk")
+            zahlen = key in ("wert", "initial")
             self.liste.heading(key, text=titel, anchor="e" if zahlen else "w")
             self.liste.column(key, width=breite, minwidth=90 if zahlen else 125,
                               stretch=not zahlen, anchor="e" if zahlen else "w")
@@ -358,8 +353,11 @@ class App:
         werkzeuge.grid(sticky="ew")
         ttk.Button(werkzeuge, text="Preise importieren...", command=self.preise_importieren).pack(side="left", padx=(0, 8))
         ttk.Button(werkzeuge, text="Preise exportieren...", command=self.preise_exportieren).pack(side="left")
-        ttk.Button(werkzeuge, text="Alle Werkspreise wiederherstellen",
-                   command=self.werkspreise_wiederherstellen).pack(side="right")
+        ttk.Button(werkzeuge, text="Initialdaten wiederherstellen",
+                   command=self.initialdaten_wiederherstellen).pack(side="right")
+        ttk.Label(seite,
+                  text="Initialdaten: PBS-Honorarrechner, abgerufen am 03.12.2026 · pb-steuern.de/honorarrechner/",
+                  style="Hinweis.TLabel", wraplength=800).grid(sticky="w", pady=(10, 0))
         for variable in (self.gruppe, self.suche, self.nur_geaendert):
             variable.trace_add("write", self.preisliste_anzeigen)
         self.preisliste_anzeigen()
@@ -423,29 +421,23 @@ class App:
             except (OSError, ValueError) as fehler:
                 messagebox.showerror("Preis zurücksetzen", str(fehler), parent=self.root)
 
-    def werkspreise_wiederherstellen(self):
+    def initialdaten_wiederherstellen(self):
         if not preisdifferenzen(self.preise):
-            self.status.set("Alle Preise entsprechen bereits den Werkseinstellungen.")
+            self.status.set("Das Preisprofil entspricht bereits dem ursprünglichen Stand.")
             return
-        if messagebox.askyesno("Werkspreise wiederherstellen", "Alle geänderten Preise auf Werkseinstellungen zurücksetzen?", parent=self.root):
+        if messagebox.askyesno("Initialdaten wiederherstellen", "Alle Änderungen am Preisprofil zurücksetzen?", parent=self.root):
             try:
-                self.preise_speichern(standardpreise(), "Alle Werkspreise wiederhergestellt.")
+                self.preise_speichern(standardpreise(), "Preisprofil zurückgesetzt.")
             except (OSError, ValueError) as fehler:
-                messagebox.showerror("Werkspreise wiederherstellen", str(fehler), parent=self.root)
+                messagebox.showerror("Initialdaten wiederherstellen", str(fehler), parent=self.root)
 
     def preise_speichern(self, neu, status):
         self.profil.parent.mkdir(parents=True, exist_ok=True)
         profil_schreiben(self.profil, neu, vollstaendig=False)
         self.preise = neu
         self.preisliste_anzeigen()
-        self.profil_anzeige()
         self.ergebnis_verwerfen()
         self.status.set(status)
-
-    def profil_anzeige(self):
-        anzahl = len(preisdifferenzen(self.preise))
-        text = f"Individuelles Preisprofil · {anzahl} Änderungen" if anzahl else "Werkspreise · PBS-Vorlage vom 03.12.2026"
-        self.profil_info.configure(text=text)
 
     def preise_importieren(self):
         name = filedialog.askopenfilename(parent=self.root, title="Preisprofil öffnen",

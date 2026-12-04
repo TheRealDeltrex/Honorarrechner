@@ -23,7 +23,7 @@ SCHRIFTEN = Path(reportlab.__file__).parent / "fonts"
 pdfmetrics.registerFont(TTFont("Vera", str(SCHRIFTEN / "Vera.ttf")))
 pdfmetrics.registerFont(TTFont("VeraBold", str(SCHRIFTEN / "VeraBd.ttf")))
 
-def pdf_erstellen(ergebnis, mandant, geaendert):
+def pdf_erstellen(ergebnis, mandant):
     puffer = BytesIO()
     doc = SimpleDocTemplate(puffer, pagesize=(595.28, 841.89), leftMargin=48,
                             rightMargin=48, topMargin=46, bottomMargin=57,
@@ -62,11 +62,10 @@ def pdf_erstellen(ergebnis, mandant, geaendert):
         return t
 
     heute = date.today().strftime("%d.%m.%Y")
-    preisbasis = ("Eigene Preise auf Basis der Vorlage" if geaendert else "Werkspreise aus der PBS-Vorlage")
     inhalt = [
         p("HONORARÜBERSICHT", label), Spacer(1, 6), p("Honorarkalkulation", heading),
         p(f"{ergebnis.modul} · {ergebnis.zeitraum}"), Spacer(1, 8),
-        p(f"Erstellt am {heute} · {preisbasis}", klein),
+        p(f"Erstellt am {heute}", klein),
     ]
     daten = [eintrag for eintrag in mandant if eintrag[1]]
     if daten:
@@ -81,7 +80,7 @@ def pdf_erstellen(ergebnis, mandant, geaendert):
     if ergebnis.monat is not None:
         monat_brutto = ergebnis.monat + cent(ergebnis.monat * ergebnis.ust_satz / 100)
         inhalt += [Spacer(1, 9), p(f"Gerundeter Monatsbetrag · {euro(ergebnis.monat)} netto · {euro(monat_brutto)} brutto", klein)]
-    inhalt += [Spacer(1, 14), p("Unverbindliche Kalkulation. Die Werkspreise entsprechen dem Stand der abgerufenen Vorlage vom 03.12.2026.", klein)]
+    inhalt += [Spacer(1, 14), p("Unverbindliche Kalkulation.", klein)]
 
     def fuss(canvas, dokument):
         canvas.setStrokeColor(LINIE)

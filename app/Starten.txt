@@ -25,23 +25,17 @@ und erstellt direkt eine A4-PDF. Die App rechnet lokal. Mandatsdaten werden
 in der laufenden App und nur auf Wunsch in der PDF verwendet.
 
 Preisoptionen
-Im Reiter „Optionen“ lassen sich Tarife filtern oder suchen. Aktueller Preis
-und Werkspreis stehen nebeneinander. Einen Eintrag auswählen, den neuen
-Wert eingeben und „Preis übernehmen“ klicken. Die Änderung wird sofort im
-lokalen Preisprofil gespeichert und für die nächste Berechnung verwendet.
-„Nur geänderte“ zeigt die Abweichungen vom Werkspreis an.
+Im Reiter „Optionen“ lassen sich Tarife filtern oder suchen. Einen Eintrag
+auswählen, den neuen Wert eingeben und „Preis übernehmen“ klicken. Die
+Änderung wird sofort im lokalen Preisprofil gespeichert und für die nächste
+Berechnung verwendet. „Nur geänderte“ zeigt alle selbst angepassten Preise.
 
 „Preise exportieren...“ schreibt das vollständige Profil als JSON-Datei.
 „Preise importieren...“ lädt ein Preisprofil aus einer solchen Datei. Das
 Profil enthält ausschließlich Preise und keine Mandats- oder Eingabedaten.
-Einzelne Preise können direkt auf Werkseinstellungen zurückgesetzt werden.
-„Alle Werkspreise wiederherstellen“ setzt das vollständige Profil zurück.
+Einzelne Preise oder das vollständige Profil können zurückgesetzt werden.
 
-Berechnungsbasis
-Die Werkspreise beruhen auf den öffentlich abrufbaren Tarifdaten des
-PBS-Honorarrechners (abgerufen am 03.12.2026):
-https://pb-steuern.de/honorarrechner/
-
+Leistungen
 Die App enthält Kalkulationen für Einkommensteuer, sechs Abschluss- und
 Feststellungsvarianten, Lohnbuchhaltung, Finanzbuchhaltung und die
 veröffentlichten Beratungsbeispiele. Zusatzpositionen aus der separaten
