@@ -59,12 +59,12 @@ def staffel(key, gruppe, stufen, beschriftung="Bis", einheit="€"):
         schluessel.append(preis(f"{key}.{grenze}", gruppe, name, wert, einheit))
     TABELLEN[key] = (grenzen, schluessel)
 
-def aus_tabelle(preise, key, wert):
+def tarifstufe(key, wert):
     grenzen, schluessel = TABELLEN[key]
     index = bisect_left(grenzen, wert)
     if index == len(grenzen):
         raise ValueError(f"Oberhalb der höchsten Tarifstufe ({grenzen[-1]:,}). Individuelles Honorar erforderlich.".replace(",", "."))
-    return preise[schluessel[index]]
+    return schluessel[index]
 
 with Path(__file__).with_name("tarife.csv").open(encoding="utf-8", newline="") as datei:
     zeilen = list(csv.DictReader(datei))
@@ -76,6 +76,10 @@ for key, name in (("einkommen", "Einkommensteuer · Gebührentabelle"),
 
 preis("ust", "Allgemein", "Umsatzsteuer", 19, "%")
 preis("rundung", "Allgemein", "Aufrundung auf volle Euro-Schritte", 10)
+preis("abschluss.gewicht_bilanzsumme", "Jahresabschluss · Gegenstandswert", "Gewicht der Bilanzsumme", 1, "×")
+preis("abschluss.gewicht_umsatz", "Jahresabschluss · Gegenstandswert", "Gewicht des Jahresumsatzes", 1, "×")
+preis("abschluss.monatsraten", "Jahresabschluss · Gegenstandswert", "Monatsraten je Jahreshonorar", 12, "Raten")
+preis("beratung.minuten", BERATUNG, "Minuten je Abrechnungseinheit", 15, "Min.")
 for key, gruppe, minimum, regulär, international in (
     ("est", EINKOMMEN, 250, 18, 24), ("fest", FESTSTELLUNG, 0, 20, 27),
 ):
@@ -215,7 +219,7 @@ for key, name in (("zahlung", "Zahlungsverkehr"), ("mahnung", "Mahnwesen")):
 f("rabatt", "Gründungsrabatt", art="parameter")
 
 for name, (basis, niedrig, hoch, minimum) in BERATUNGEN.items():
-    einheit = "€ / 15 Min." if basis == "Minuten" else "%"
+    einheit = "€ / Einheit" if basis == "Minuten" else "%"
     preis(f"{name}.niedrig", BERATUNG, f"{name} · Unterer Satz", niedrig, einheit)
     preis(f"{name}.hoch", BERATUNG, f"{name} · Oberer Satz", hoch, einheit)
     preis(f"{name}.minimum", BERATUNG, f"{name} · Mindesthonorar", minimum)

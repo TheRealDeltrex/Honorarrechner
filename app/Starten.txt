@@ -21,15 +21,18 @@ Anschließend starten:
 Kalkulation
 Leistung wählen und die Bemessungsgrundlage eintragen. Die App berechnet das
 Honorar bei jeder Eingabe automatisch und lokal. Optionale Leistungen und
-Mandatsdaten ergänzen. „PDF speichern...“ erstellt eine A4-PDF. „HTML
-speichern...“ erstellt eine eigenständige HTML-Datei, die sich offline öffnen
-lässt. Mandatsdaten erscheinen auf Wunsch in der exportierten Datei.
+Mandatsdaten ergänzen. „PDF speichern...“ erstellt eine A4-PDF. „PDF mit
+Rechenweg...“ ergänzt die Berechnungsschritte, Preisquellen und Faktoren.
+„HTML speichern...“ erstellt eine eigenständige Datei zum Offline-Öffnen.
+Mandatsdaten erscheinen auf Wunsch in der exportierten Datei.
 
 Preisoptionen
 Im Reiter „Optionen“ lassen sich Tarife filtern oder suchen. Einen Eintrag
 auswählen, den neuen Wert eingeben und „Preis übernehmen“ klicken. Die
 Änderung wird sofort im lokalen Preisprofil gespeichert und für die nächste
-Berechnung verwendet. „Nur geänderte“ zeigt alle selbst angepassten Preise.
+Berechnung verwendet. Auch Tariffaktoren, Gewichte sowie Monatsraten und
+Abrechnungseinheiten lassen sich hier ändern. „Nur geänderte“ zeigt alle
+selbst angepassten Werte.
 
 „Preise exportieren...“ schreibt das vollständige Profil als JSON-Datei.
 „Preise importieren...“ lädt ein Preisprofil aus einer solchen Datei. Das

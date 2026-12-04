@@ -152,9 +152,13 @@ class App:
                          command=self.pdf_speichern, state="disabled")
         html = ttk.Button(knoepfe, text="HTML speichern...",
                           command=self.html_speichern, state="disabled")
-        html.pack(side="right")
-        pdf.pack(side="right", padx=(0, 8))
-        self.export_buttons = pdf, html
+        rechenweg = ttk.Button(knoepfe, text="PDF mit Rechenweg...",
+                               command=self.rechenweg_speichern, state="disabled")
+        knoepfe.columnconfigure(0, weight=1)
+        pdf.grid(row=0, column=1, padx=(0, 8))
+        html.grid(row=0, column=2)
+        rechenweg.grid(row=1, column=1, columnspan=2, sticky="e", pady=(8, 0))
+        self.export_buttons = pdf, html, rechenweg
         self.form_aufbauen()
 
     def form_scroll(self, event):
@@ -307,13 +311,17 @@ class App:
     def html_speichern(self):
         self.kalkulation_speichern("HTML", html_erstellen)
 
-    def kalkulation_speichern(self, formatname, erstellen):
+    def rechenweg_speichern(self):
+        self.kalkulation_speichern("PDF", lambda ergebnis, mandant: pdf_erstellen(ergebnis, mandant, rechenweg=True),
+                                   dateiname="Honorarkalkulation-Rechenweg")
+
+    def kalkulation_speichern(self, formatname, erstellen, dateiname="Honorarkalkulation"):
         ergebnis = self.auswerten()
         if ergebnis is None:
             return
         endung = "." + formatname.lower()
         ziel = filedialog.asksaveasfilename(parent=self.root, title="Honorarkalkulation speichern",
-                                            initialfile=f"Honorarkalkulation-{date.today().isoformat()}{endung}",
+                                            initialfile=f"{dateiname}-{date.today().isoformat()}{endung}",
                                             defaultextension=endung,
                                             filetypes=[(f"{formatname}-Dokument", f"*{endung}")])
         if not ziel:

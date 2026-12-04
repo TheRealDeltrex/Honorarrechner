@@ -10,7 +10,7 @@ from tempfile import NamedTemporaryFile
 
 from tarife import (
     ABSCHLUESSE, BERATUNG, BERATUNGEN, D, EINKOMMEN, FESTSTELLUNG, FIBU,
-    LOHN, OPTIONEN, PREISE, aus_tabelle,
+    LOHN, OPTIONEN, PREISE, tarifstufe,
 )
 
 CENT = D("0.01")
@@ -56,6 +56,13 @@ def validiere_preise(preise):
             raise ValueError(f"Ungültiger Preis für „{PREISE[key].name}“.")
     if preise["rundung"] != cent(preise["rundung"]):
         raise ValueError("Der Rundungsschritt muss in ganzen Cent angegeben werden.")
+    if not (preise["abschluss.gewicht_bilanzsumme"] or preise["abschluss.gewicht_umsatz"]):
+        raise ValueError("Mindestens ein Gewicht für den Gegenstandswert muss größer als null sein.")
+    raten = preise["abschluss.monatsraten"]
+    if raten < 1 or raten != raten.to_integral_value():
+        raise ValueError("Die Anzahl der Monatsraten muss eine positive ganze Zahl sein.")
+    if preise["beratung.minuten"] <= 0:
+        raise ValueError("Die Minuten je Abrechnungseinheit müssen größer als null sein.")
     for name in BERATUNGEN:
         if preise[f"{name}.niedrig"] > preise[f"{name}.hoch"]:
             raise ValueError(f"{name}: Der untere Satz muss kleiner oder gleich dem oberen Satz sein.")
@@ -114,10 +121,14 @@ class Ergebnis:
     ust_satz: Decimal = D(0)
     netto_bis: Decimal | None = None
     monat: Decimal | None = None
+    rechenweg: list = field(default_factory=list)
 
     @property
     def ust(self):
-        return cent(self.netto * self.ust_satz / 100)
+        return self.steuer_auf(self.netto)
+
+    def steuer_auf(self, betrag):
+        return cent(betrag * self.ust_satz / 100)
 
     @property
     def brutto(self):
@@ -125,7 +136,7 @@ class Ergebnis:
 
     @property
     def brutto_bis(self):
-        return self.netto_bis + cent(self.netto_bis * self.ust_satz / 100)
+        return self.netto_bis + self.steuer_auf(self.netto_bis)
 
     def zeilen(self):
         satz = deutsch(self.ust_satz, 6).rstrip("0").rstrip(",")
@@ -143,65 +154,145 @@ class Ergebnis:
         ]
 
 def berechnen(modul, basis, zusatz, korrektur, grund, preise, beratungsart=None):
-    schritt = preise["rundung"]
-
-    def runden(wert):
-        if not schritt:
-            return cent(wert)
-        return cent((wert / schritt).to_integral_value(rounding=ROUND_CEILING) * schritt)
-
-    def prozent(key, betrag):
-        return preise[key] * betrag / 100
-
     e = Ergebnis(modul, "pro Jahr", ust_satz=preise["ust"])
+    rundungsschritt = preise["rundung"]
+    korrektur_name = grund or "Manuelle Korrektur"
+
+    def z(wert):
+        """Zeigt bei Zwischenergebnissen auch Nachkommastellen unterhalb eines Cents."""
+        return deutsch(wert, 12).rstrip("0").rstrip(",")
+
+    def quelle(key):
+        option = PREISE[key]
+        return f"Optionen · {option.gruppe} · {option.name}"
+
+    def spur(name, formel, wert, herkunft=""):
+        e.rechenweg.append((name, f"{formel} = {z(wert)}", herkunft))
+        return wert
+
+    def runden(name, wert):
+        if not rundungsschritt:
+            return spur(name, f"{z(wert)} kaufmännisch auf Cent runden", cent(wert), quelle("rundung"))
+        gerundet = cent((wert / rundungsschritt).to_integral_value(rounding=ROUND_CEILING) * rundungsschritt)
+        return spur(name, f"Aufrunden({z(wert)} ÷ {z(rundungsschritt)}) × {z(rundungsschritt)}",
+                    gerundet, quelle("rundung"))
+
+    def prozent(name, key, betrag, vorzeichen=1):
+        satz = preise[key] * vorzeichen
+        return spur(name, f"{z(betrag)} × {z(satz)} %", satz * betrag / 100, quelle(key))
+
+    def mindestwert(name, wert, minimum, key=None):
+        herkunft = quelle(key) if key else "Für diese Auswahl gilt kein Mindesthonorar."
+        return spur(name, f"Größerer Wert aus {z(wert)} und {z(minimum)}", max(wert, minimum), herkunft)
+
+    def tabellenpreis(name, key, wert, ganzzahlig=False):
+        suche = int(wert) if ganzzahlig else wert
+        stufe = tarifstufe(key, suche)
+        suchtext = f"Erste passende Obergrenze für {z(suche)} auswählen"
+        if suche != wert:
+            suchtext = f"{z(wert)} ohne Nachkommastellen: {suchtext}"
+        return spur(name, suchtext, preise[stufe], quelle(stufe))
+
     def position(name, wert):
-        e.positionen.append((name, cent(wert)))
+        gerundet = spur(name, f"{z(wert)} kaufmännisch auf Cent runden", cent(wert))
+        e.positionen.append((name, gerundet))
+
+    def ausgleich(name, vorher, nachher):
+        if nachher != vorher:
+            differenz = spur(name, f"{z(nachher)} - {z(vorher)}", nachher - vorher)
+            position(name, differenz)
+
+    def fertig(steuerfrei=False):
+        steuerquelle = "Eingabe · Ohne Umsatzsteuer (Drittland)" if steuerfrei else quelle("ust")
+        summen = [("Honorar", e.netto)]
+        if e.netto_bis is not None:
+            summen = [("Unteres Honorar", e.netto), ("Oberes Honorar", e.netto_bis)]
+        if e.monat is not None:
+            summen.append(("Monatsbetrag", e.monat))
+        for name, netto in summen:
+            ust = spur(f"{name} · Umsatzsteuer", f"{z(netto)} × {z(e.ust_satz)} %, auf Cent gerundet",
+                       e.steuer_auf(netto), steuerquelle)
+            spur(f"{name} · Brutto", f"{z(netto)} netto + {z(ust)} Umsatzsteuer", netto + ust)
+        return e
 
     if modul == BERATUNG:
         bezeichnung = BERATUNGEN[beratungsart][0]
+        zeitbasiert = bezeichnung == "Minuten"
         e.zeitraum = "pro Auftrag"
         e.eingaben = [("Beratungsleistung", beratungsart),
-                      (bezeichnung, deutsch(basis[0], 0) if bezeichnung == "Minuten" else euro(basis[0]))]
-        if bezeichnung == "Minuten":
-            einheiten = (basis[0] / 15).to_integral_value(rounding=ROUND_CEILING)
-            e.eingaben.append(("Angefangene Viertelstunden", str(einheiten)))
-        else:
-            einheiten = basis[0] / 100
-        minimum = preise[f"{beratungsart}.minimum"]
+                      (bezeichnung, deutsch(basis[0], 0) if zeitbasiert else euro(basis[0]))]
+        if zeitbasiert:
+            minuten = preise["beratung.minuten"]
+            einheiten = spur("Abrechnungseinheiten", f"{z(basis[0])} Minuten ÷ {z(minuten)} Minuten, auf ganze Einheiten aufgerundet",
+                             (basis[0] / minuten).to_integral_value(rounding=ROUND_CEILING),
+                             quelle("beratung.minuten"))
+            e.eingaben.append((f"Abrechnungseinheiten zu {z(minuten)} Min.", deutsch(einheiten, 0)))
+        minimum_key = f"{beratungsart}.minimum"
+        minimum = preise[minimum_key]
         position("Mindesthonorar", minimum)
-        niedrig = cent(max(minimum, einheiten * preise[f"{beratungsart}.niedrig"] + korrektur))
-        hoch = cent(max(minimum, einheiten * preise[f"{beratungsart}.hoch"] + korrektur))
+
+        def beratungsbetrag(label, grenze):
+            key = f"{beratungsart}.{grenze}"
+            if zeitbasiert:
+                betrag = spur(label, f"{z(einheiten)} Einheiten × {z(preise[key])} EUR", einheiten * preise[key], quelle(key))
+            else:
+                betrag = prozent(label, key, basis[0])
+            korrigiert = spur(f"{label} · nach Korrektur", f"{z(betrag)} + ({z(korrektur)})",
+                              betrag + korrektur, f"Eingabe · {korrektur_name}")
+            nach_minimum = mindestwert(f"{label} · Mindesthonorar", korrigiert, minimum, minimum_key)
+            return spur(f"{label} · Netto", f"{z(nach_minimum)} kaufmännisch auf Cent runden", cent(nach_minimum))
+
+        niedrig = beratungsbetrag("Unterer Satz", "niedrig")
+        hoch = beratungsbetrag("Oberer Satz", "hoch")
         if korrektur:
-            position(grund or "Manuelle Korrektur", korrektur)
+            position(korrektur_name, korrektur)
         e.netto = niedrig
         e.netto_bis = hoch if hoch != niedrig else None
-        return e
+        return fertig()
 
     wert = sum(basis) / len(basis)
     tabelle = D(0)
-    minimum = D(0)
+    minimum_key = None
+    steuerfrei = False
     if modul in (EINKOMMEN, FESTSTELLUNG):
         key = "est" if modul == EINKOMMEN else "fest"
-        tabelle = aus_tabelle(preise, "einkommen", int(wert))
+        tabelle = tabellenpreis("Tabellengebühr", "einkommen", wert, ganzzahlig=True)
         variante = "international" if zusatz.get("international") else "normal"
         e.eingaben = [("Summe der Einnahmen", euro(basis[0])),
                       ("Internationales Mandat", "Ja" if variante == "international" else "Nein")]
-        grundpreis = runden(max(preise[f"{key}.grundminimum"], prozent(f"{key}.{variante}", tabelle)))
-        minimum = preise[f"{key}.minimum"]
-        if zusatz.get("drittland"):
+        anteil = prozent("Anteil der Tabellengebühr", f"{key}.{variante}", tabelle)
+        grundminimum = f"{key}.grundminimum"
+        grundpreis = runden("Grundpaket aufrunden", mindestwert("Mindestpreis Grundpaket", anteil, preise[grundminimum], grundminimum))
+        minimum_key = f"{key}.minimum"
+        steuerfrei = bool(zusatz.get("drittland"))
+        if steuerfrei:
             e.ust_satz = D(0)
             e.eingaben.append(("Umsatzsteuer", "Drittland · ohne USt."))
     elif modul in ABSCHLUESSE:
-        wert = sum(map(int, basis)) / D(len(basis))
-        tabelle = aus_tabelle(preise, "abschluss", wert)
-        grundpreis = runden(tabelle * preise[f"{modul}.faktor"])
-        minimum = preise[f"{modul}.minimum"]
-        e.eingaben = ([("Bilanzsumme", euro(basis[0])), ("Jahresumsatz", euro(basis[1])),
-                       ("Gegenstandswert", euro(wert))] if len(basis) == 2 else [("Jahresumsatz", euro(basis[0]))])
+        if len(basis) == 2:
+            bilanz_key = "abschluss.gewicht_bilanzsumme"
+            umsatz_key = "abschluss.gewicht_umsatz"
+            bilanz_gewicht, umsatz_gewicht = preise[bilanz_key], preise[umsatz_key]
+            bilanz, umsatz = map(int, basis)
+            wert = spur("Gegenstandswert", f"({z(bilanz)} × {z(bilanz_gewicht)} + {z(umsatz)} × {z(umsatz_gewicht)}) ÷ "
+                        f"({z(bilanz_gewicht)} + {z(umsatz_gewicht)})",
+                        (bilanz * bilanz_gewicht + umsatz * umsatz_gewicht) / (bilanz_gewicht + umsatz_gewicht),
+                        f"Eingabe · Bilanzsumme und Jahresumsatz in vollen Euro. {quelle(bilanz_key)}. {quelle(umsatz_key)}")
+            e.eingaben = [("Bilanzsumme", euro(basis[0])), ("Jahresumsatz", euro(basis[1])),
+                          ("Gegenstandswert", euro(wert))]
+        else:
+            e.eingaben = [("Jahresumsatz", euro(basis[0]))]
+        tabelle = tabellenpreis("Tabellengebühr", "abschluss", wert, ganzzahlig=len(basis) == 1)
+        key = f"{modul}.faktor"
+        grundpreis = runden("Grundpaket aufrunden", spur("Grundpaket mit Tabellenfaktor",
+                             f"{z(tabelle)} × {z(preise[key])}", tabelle * preise[key], quelle(key)))
+        minimum_key = f"{modul}.minimum"
     elif modul == FIBU:
         e.zeitraum = "pro Monat"
-        tabelle = aus_tabelle(preise, "buchfuehrung", int(wert))
-        grundpreis = runden(max(preise["fibu.grundminimum"], prozent("fibu.anteil", tabelle)))
+        tabelle = tabellenpreis("Tabellengebühr", "buchfuehrung", wert, ganzzahlig=True)
+        anteil = prozent("Anteil der Tabellengebühr", "fibu.anteil", tabelle)
+        grundpreis = runden("Grundpaket aufrunden", mindestwert("Mindestpreis Grundpaket", anteil,
+                             preise["fibu.grundminimum"], "fibu.grundminimum"))
         e.eingaben = [("Jahresumsatz", euro(basis[0]))]
         for name in ("zahlung", "mahnung"):
             if zusatz[name] > zusatz["takt"] + 1:
@@ -210,12 +301,18 @@ def berechnen(modul, basis, zusatz, korrektur, grund, preise, beratungsart=None)
         e.zeitraum = "pro Monat"
         e.eingaben = [("Beschäftigte", deutsch(wert, 0)),
                       ("Ausschließlich Lohnbuchhaltung", "Ja" if zusatz.get("nur_lohn") else "Nein")]
-        grundpreis = aus_tabelle(preise, "lohn", wert)
+        grundpreis = tabellenpreis("Gebühr je Beschäftigtem", "lohn", wert)
         if zusatz.get("nur_lohn"):
-            minimum = preise["lohn.minimum"]
+            minimum_key = "lohn.minimum"
 
-    faktor = wert if modul == LOHN else D(1)
-    position("Grundpaket" + (f" ({deutsch(faktor, 0)} × {euro(grundpreis)})" if modul == LOHN else ""), grundpreis * faktor)
+    minimum = preise[minimum_key] if minimum_key else D(0)
+    grundtitel = "Grundpaket"
+    grundbetrag = grundpreis
+    if modul == LOHN:
+        grundtitel += f" ({deutsch(wert, 0)} × {euro(grundpreis)})"
+        grundbetrag = spur("Grundpaket für alle Beschäftigten", f"{z(grundpreis)} × {z(wert)}",
+                           grundpreis * wert, "Eingabe · Anzahl Beschäftigte")
+    position(grundtitel, grundbetrag)
     for option in OPTIONEN[modul]:
         auswahl = zusatz[option.key]
         if option.art == "parameter" or (not auswahl and option.key != "takt"):
@@ -225,64 +322,74 @@ def berechnen(modul, basis, zusatz, korrektur, grund, preise, beratungsart=None)
             label += f" · {option.auswahl[auswahl]}"
         key = f"{option.preis}.{auswahl}" if option.auswahl and option.art != "anzahl" else option.preis
         if option.art == "betrag":
-            betrag = auswahl
+            betrag = spur(label, "Direkt eingegebener Betrag", auswahl, f"Eingabe · {option.name}")
         elif option.art == "est_n":
             staffel = "intl" if zusatz["international"] else "n"
-            betrag = aus_tabelle(preise, f"est.{staffel}{auswahl}", int(wert))
+            betrag = tabellenpreis(label, f"est.{staffel}{auswahl}", wert, ganzzahlig=True)
         elif option.art == "est_staffel":
-            betrag = aus_tabelle(preise, "est.spezial", int(wert))
+            betrag = tabellenpreis(label, "est.spezial", wert, ganzzahlig=True)
         elif option.art == "lohn_staffel":
-            betrag = aus_tabelle(preise, f"lohn.{option.key}", wert)
+            betrag = tabellenpreis(label, f"lohn.{option.key}", wert)
         elif option.art == "grundpreis":
-            betrag = prozent(key, grundpreis)
+            betrag = prozent(f"{label} · Anteil am Grundpaket", key, grundpreis)
             if option.key == "bericht":
-                betrag = max(betrag, preise[f"{modul}.berichtminimum"])
+                bericht_minimum = f"{modul}.berichtminimum"
+                betrag = mindestwert(f"{label} · Mindestpreis", betrag, preise[bericht_minimum], bericht_minimum)
         elif option.art == "tabelle":
-            betrag = prozent(key, tabelle)
+            betrag = prozent(f"{label} · Anteil an der Tabellengebühr", key, tabelle)
         elif option.art == "anzahl":
-            betrag = preise[key] * auswahl
+            betrag = spur(label, f"{z(preise[key])} je Einheit × {z(auswahl)} Einheiten",
+                          preise[key] * auswahl, f"{quelle(key)}. Eingabe · Gewählte Anzahl")
         else:
-            betrag = preise["fibu.takt0" if option.key == "takt" and not auswahl else key]
-        if modul != LOHN and option.art != "betrag":
-            betrag = runden(betrag)
-        position(label, betrag * faktor)
+            key = "fibu.takt0" if option.key == "takt" and not auswahl else key
+            betrag = spur(label, "Festpreis aus dem aktiven Preisprofil", preise[key], quelle(key))
+        if modul == LOHN:
+            betrag = spur(f"{label} · für alle Beschäftigten", f"{z(betrag)} × {z(wert)}",
+                          betrag * wert, "Eingabe · Anzahl Beschäftigte")
+        elif option.art != "betrag":
+            betrag = runden(f"{label} · Aufrundung", betrag)
+        position(label, betrag)
 
-    summe = sum(betrag for _, betrag in e.positionen)
+    betraege = [betrag for _, betrag in e.positionen]
+    summe = spur("Summe der Positionen", " + ".join(f"({z(betrag)})" for betrag in betraege), sum(betraege))
     if modul in (EINKOMMEN, FESTSTELLUNG) and summe < minimum:
-        aufschlag = runden(minimum - summe)
+        differenz = spur("Differenz zum Mindesthonorar", f"{z(minimum)} - {z(summe)}",
+                         minimum - summe, quelle(minimum_key))
+        aufschlag = runden("Aufschlag zum Mindesthonorar", differenz)
         position("Aufschlag zum Mindesthonorar", aufschlag)
-        summe += aufschlag
+        summe = spur("Summe nach Mindestaufschlag", f"{z(summe)} + {z(aufschlag)}", summe + aufschlag)
     if modul in (EINKOMMEN, FESTSTELLUNG):
-        gerundet = runden(summe)
-        if gerundet != summe:
-            position("Aufrundung der Bemessungsgrundlage", gerundet - summe)
-            summe = gerundet
+        gerundet = runden("Bemessungsgrundlage aufrunden", summe)
+        ausgleich("Aufrundung der Bemessungsgrundlage", summe, gerundet)
+        summe = gerundet
+    rabatt_key = None
+    rabatt_name = ""
     if modul in ABSCHLUESSE and zusatz["fibu"]:
-        rabatt = runden(-prozent(f"{modul}.fibu", summe))
-        position("Rabatt für Buchführung", rabatt)
-        summe += rabatt
+        rabatt_key, rabatt_name = f"{modul}.fibu", "Rabatt für Buchführung"
     if modul == FIBU and zusatz["rabatt"]:
-        rabatt = runden(-prozent("fibu.rabatt", summe))
-        position("Gründungsrabatt", rabatt)
-        summe += rabatt
+        rabatt_key, rabatt_name = "fibu.rabatt", "Gründungsrabatt"
+    if rabatt_key:
+        rabatt = runden(f"{rabatt_name} · Aufrundung", prozent(rabatt_name, rabatt_key, summe, vorzeichen=-1))
+        position(rabatt_name, rabatt)
+        summe = spur("Summe nach Rabatt", f"{z(summe)} + ({z(rabatt)})", summe + rabatt)
+    ziel = summe
     if modul == LOHN:
-        ziel = max(minimum, runden(summe))
-    else:
-        ziel = summe
-    if ziel != summe:
-        position("Mindesthonorar / Aufrundung", ziel - summe)
+        ziel = mindestwert("Mindesthonorar", runden("Summe aufrunden", summe), minimum, minimum_key)
+    ausgleich("Mindesthonorar / Aufrundung", summe, ziel)
     if korrektur:
-        position(grund or "Manuelle Korrektur", korrektur)
-    korrigiert = ziel + korrektur
+        position(korrektur_name, korrektur)
+    korrigiert = spur("Summe nach Korrektur", f"{z(ziel)} + ({z(korrektur)})",
+                      ziel + korrektur, f"Eingabe · {korrektur_name}")
+    endsumme = korrigiert
     if modul != LOHN:
-        endsumme = max(minimum, runden(korrigiert))
-        if endsumme != korrigiert:
-            position("Mindesthonorar / Aufrundung", endsumme - korrigiert)
-    else:
-        endsumme = korrigiert
+        endsumme = mindestwert("Mindesthonorar", runden("Endsumme aufrunden", korrigiert), minimum, minimum_key)
+        ausgleich("Mindesthonorar / Aufrundung", korrigiert, endsumme)
     if endsumme < 0:
         raise ValueError("Die Korrektur führt zu einem negativen Honorar.")
-    e.netto = cent(endsumme)
+    e.netto = spur("Nettohonorar", f"{z(endsumme)} kaufmännisch auf Cent runden", cent(endsumme))
     if modul in ABSCHLUESSE:
-        e.monat = runden(e.netto / 12)
-    return e
+        raten = preise["abschluss.monatsraten"]
+        ungerundet = spur("Monatsbetrag vor Rundung", f"{z(e.netto)} ÷ {z(raten)}",
+                          e.netto / raten, quelle("abschluss.monatsraten"))
+        e.monat = runden("Monatsbetrag netto", ungerundet)
+    return fertig(steuerfrei)

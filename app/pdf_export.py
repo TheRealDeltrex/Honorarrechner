@@ -12,7 +12,7 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 from pathlib import Path
 import reportlab
 
-from rechner import cent, euro
+from rechner import euro
 
 DUNKEL = colors.HexColor("#143039")
 AKZENT = colors.HexColor("#0c665d")
@@ -23,7 +23,7 @@ SCHRIFTEN = Path(reportlab.__file__).parent / "fonts"
 pdfmetrics.registerFont(TTFont("Vera", str(SCHRIFTEN / "Vera.ttf")))
 pdfmetrics.registerFont(TTFont("VeraBold", str(SCHRIFTEN / "VeraBd.ttf")))
 
-def pdf_erstellen(ergebnis, mandant):
+def pdf_erstellen(ergebnis, mandant, *, rechenweg=False):
     puffer = BytesIO()
     doc = SimpleDocTemplate(puffer, pagesize=(595.28, 841.89), leftMargin=48,
                             rightMargin=48, topMargin=46, bottomMargin=57,
@@ -39,19 +39,21 @@ def pdf_erstellen(ergebnis, mandant):
     label = ParagraphStyle("Label", parent=normal, fontName="VeraBold", textColor=AKZENT)
 
     def p(text, stil=normal):
-        return Paragraph(escape(str(text)), stil)
+        return Paragraph(escape(str(text)).replace("\n", "<br/>"), stil)
 
-    def tabelle(zeilen, kopf=False, summe=False):
+    def tabelle(zeilen, kopf=False, summe=False, details=False):
+        wertstil = normal if details else rechter_rand
         werte = [[p(links, label if kopf and i == 0 else normal),
-                  p(rechts, betont if summe and i == len(zeilen) - 1 else rechter_rand)]
+                  p(rechts, betont if summe and i == len(zeilen) - 1 else wertstil)]
                  for i, (links, rechts) in enumerate(zeilen)]
-        t = Table(werte, colWidths=(305, 194), repeatRows=int(kopf), hAlign="LEFT")
+        t = Table(werte, colWidths=(165, 334) if details else (305, 194),
+                  repeatRows=int(kopf), hAlign="LEFT", splitInRow=int(details))
         regeln = [
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
             ("LEFTPADDING", (0, 0), (-1, -1), 10),
             ("RIGHTPADDING", (0, 0), (-1, -1), 10),
-            ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
-            ("TOPPADDING", (0, 0), (-1, -1), 6),
+            ("BOTTOMPADDING", (0, 0), (-1, -1), 4 if details else 6),
+            ("TOPPADDING", (0, 0), (-1, -1), 4 if details else 6),
             ("ROWBACKGROUNDS", (0, 0), (-1, -1), [colors.white, colors.HexColor("#f5f8f8")]),
         ]
         if kopf:
@@ -78,8 +80,14 @@ def pdf_erstellen(ergebnis, mandant):
     inhalt += [Spacer(1, 17), p(f"Honorar {ergebnis.zeitraum}", abschnitt),
                tabelle(ergebnis.zeilen(), summe=True)]
     if ergebnis.monat is not None:
-        monat_brutto = ergebnis.monat + cent(ergebnis.monat * ergebnis.ust_satz / 100)
+        monat_brutto = ergebnis.monat + ergebnis.steuer_auf(ergebnis.monat)
         inhalt += [Spacer(1, 9), p(f"Gerundeter Monatsbetrag · {euro(ergebnis.monat)} netto · {euro(monat_brutto)} brutto", klein)]
+    if rechenweg:
+        zeilen = [(name, f"{formel}\nQuelle: {quelle}" if quelle else formel)
+                  for name, formel, quelle in ergebnis.rechenweg]
+        inhalt += [Spacer(1, 17), p("Rechenweg", abschnitt),
+                   p("Beträge in EUR, sofern keine andere Einheit angegeben ist. Die Tarifwerte stammen aus dem aktiven Preisprofil.", klein),
+                   Spacer(1, 6), tabelle([("Schritt", "Berechnung und Herkunft")] + zeilen, kopf=True, details=True)]
 
     def fuss(canvas, dokument):
         canvas.setStrokeColor(LINIE)

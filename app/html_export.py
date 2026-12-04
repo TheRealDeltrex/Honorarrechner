@@ -3,7 +3,7 @@
 from datetime import date
 from html import escape
 
-from rechner import cent, euro
+from rechner import euro
 
 
 def _tabelle(titel, zeilen):
@@ -25,7 +25,7 @@ def html_erstellen(ergebnis, mandant):
         abschnitte.append(_tabelle(titel, [(name, euro(wert)) for name, wert in ergebnis.positionen]))
     abschnitte.append(_tabelle(f"Honorar {ergebnis.zeitraum}", ergebnis.zeilen()))
     if ergebnis.monat is not None:
-        brutto = ergebnis.monat + cent(ergebnis.monat * ergebnis.ust_satz / 100)
+        brutto = ergebnis.monat + ergebnis.steuer_auf(ergebnis.monat)
         abschnitte.append(
             f"<p>Gerundeter Monatsbetrag · {euro(ergebnis.monat)} netto · {euro(brutto)} brutto</p>"
         )
