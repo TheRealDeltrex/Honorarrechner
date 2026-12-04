@@ -3,7 +3,7 @@ HONORARRECHNER
 
 Windows 64 Bit – fertiges Paket
 1. Honorarrechner-Windows-x64.zip vollständig in einen Ordner entpacken.
-2. Im entpackten Ordner Honorarrechner.exe öffnen. Die Ordner Programm und
+2. Im entpackten Ordner Honorarrechner-Desktop.exe öffnen. Die Ordner Programm und
    Laufzeit gehören daneben. Python ist in diesem Paket enthalten.
 
 macOS und Linux – Paket mit Python
