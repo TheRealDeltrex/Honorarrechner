@@ -34,7 +34,8 @@ Berechnung verwendet. „Nur geänderte“ zeigt alle selbst angepassten Preise.
 „Preise exportieren...“ schreibt das vollständige Profil als JSON-Datei.
 „Preise importieren...“ lädt ein Preisprofil aus einer solchen Datei. Das
 Profil enthält ausschließlich Preise und keine Mandats- oder Eingabedaten.
-Einzelne Preise oder das vollständige Profil können zurückgesetzt werden.
+Einzelne Preise können direkt zurückgesetzt werden. „Initialdaten“ zeigt
+die Datenquelle und bietet das Zurücksetzen des vollständigen Profils an.
 
 Leistungen
 Die App enthält Kalkulationen für Einkommensteuer, sechs Abschluss- und

@@ -378,11 +378,7 @@ class App:
         werkzeuge.grid(sticky="ew")
         ttk.Button(werkzeuge, text="Preise importieren...", command=self.preise_importieren).pack(side="left", padx=(0, 8))
         ttk.Button(werkzeuge, text="Preise exportieren...", command=self.preise_exportieren).pack(side="left")
-        ttk.Button(werkzeuge, text="Initialdaten wiederherstellen",
-                   command=self.initialdaten_wiederherstellen).pack(side="right")
-        ttk.Label(seite,
-                  text="Initialdaten: PBS-Honorarrechner, abgerufen am 03.12.2026 · pb-steuern.de/honorarrechner/",
-                  style="Hinweis.TLabel", wraplength=800).grid(sticky="w", pady=(10, 0))
+        ttk.Button(werkzeuge, text="Initialdaten", command=self.initialdaten_anzeigen).pack(side="right")
         for variable in (self.gruppe, self.suche, self.nur_geaendert):
             variable.trace_add("write", self.preisliste_anzeigen)
         self.preisliste_anzeigen()
@@ -446,15 +442,39 @@ class App:
             except (OSError, ValueError) as fehler:
                 messagebox.showerror("Preis zurücksetzen", str(fehler), parent=self.root)
 
-    def initialdaten_wiederherstellen(self):
+    def initialdaten_anzeigen(self):
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Initialdaten")
+        dialog.transient(self.root)
+        dialog.resizable(False, False)
+        inhalt = ttk.Frame(dialog, padding=18)
+        inhalt.pack(fill="both", expand=True)
+        ttk.Label(inhalt, text="Quelle: PBS-Honorarrechner\nAbgerufen am 03.12.2026\npb-steuern.de/honorarrechner/",
+                  justify="left").pack(anchor="w")
+        knoepfe = ttk.Frame(inhalt)
+        knoepfe.pack(fill="x", pady=(14, 0))
+        ttk.Button(knoepfe, text="Initialdaten wiederherstellen",
+                   command=lambda: self.initialdaten_wiederherstellen(dialog)).pack(side="left", padx=(0, 8))
+        schliessen = ttk.Button(knoepfe, text="Schließen", command=dialog.destroy)
+        schliessen.pack(side="right")
+        dialog.bind("<Escape>", lambda _event: dialog.destroy())
+        dialog.wait_visibility()
+        dialog.grab_set()
+        schliessen.focus_set()
+
+    def initialdaten_wiederherstellen(self, dialog):
         if not preisdifferenzen(self.preise):
             self.status.set("Das Preisprofil entspricht bereits dem ursprünglichen Stand.")
+            dialog.destroy()
             return
-        if messagebox.askyesno("Initialdaten wiederherstellen", "Alle Änderungen am Preisprofil zurücksetzen?", parent=self.root):
+        if messagebox.askyesno("Initialdaten wiederherstellen", "Alle Änderungen am Preisprofil zurücksetzen?",
+                               parent=dialog, default=messagebox.NO):
             try:
                 self.preise_speichern(standardpreise(), "Preisprofil zurückgesetzt.")
             except (OSError, ValueError) as fehler:
-                messagebox.showerror("Initialdaten wiederherstellen", str(fehler), parent=self.root)
+                messagebox.showerror("Initialdaten wiederherstellen", str(fehler), parent=dialog)
+            else:
+                dialog.destroy()
 
     def preise_speichern(self, neu, status):
         self.profil.parent.mkdir(parents=True, exist_ok=True)
