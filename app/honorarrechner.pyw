@@ -58,7 +58,7 @@ class App:
         tk.Label(kopf, image=self.logo, bg=DUNKEL, borderwidth=0).pack(side="left", padx=(0, 12))
         tk.Label(kopf, text="Honorarrechner", font=(self.schrifttyp, 23, "bold"),
                  bg=DUNKEL, fg=WEISS).pack(side="left")
-        tk.Label(kopf, text="Version 1.1", font=(self.schrifttyp, 10),
+        tk.Label(kopf, text="Version 1.2", font=(self.schrifttyp, 10),
                  bg=DUNKEL, fg=WEISS).pack(side="right")
         self.tabs = ttk.Notebook(root)
         self.tabs.pack(expand=True, fill="both", padx=22, pady=(17, 7))
