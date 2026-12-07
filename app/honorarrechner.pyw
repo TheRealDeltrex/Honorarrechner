@@ -69,8 +69,6 @@ class App:
         ttk.Label(root, textvariable=self.status, style="Hinweis.TLabel", wraplength=825).pack(fill="x", padx=26, pady=(2, 10))
         self.rechner_ansicht()
         self.optionen_ansicht()
-        root.bind("<Control-s>", lambda _event: self.aktion_speichern())
-        root.bind("<Command-s>", lambda _event: self.aktion_speichern())
 
     def stile(self):
         stil = ttk.Style(self.root)
@@ -377,7 +375,6 @@ class App:
         ttk.Label(editor, text="Neuer Wert").pack(side="left", padx=(0, 8))
         self.preis_eingabe = ttk.Entry(editor, width=17, state="disabled")
         self.preis_eingabe.pack(side="left", padx=(0, 8))
-        self.preis_eingabe.bind("<Return>", lambda _event: self.preis_anwenden())
         self.uebernehmen = ttk.Button(editor, text="Preis übernehmen", style="Akzent.TButton",
                                      command=self.preis_anwenden, state="disabled")
         self.uebernehmen.pack(side="left", padx=(0, 8))
@@ -467,7 +464,6 @@ class App:
                    command=lambda: self.initialdaten_wiederherstellen(dialog)).pack(side="left", padx=(0, 8))
         schliessen = ttk.Button(knoepfe, text="Schließen", command=dialog.destroy)
         schliessen.pack(side="right")
-        dialog.bind("<Escape>", lambda _event: dialog.destroy())
         dialog.wait_visibility()
         dialog.grab_set()
         schliessen.focus_set()
@@ -517,12 +513,6 @@ class App:
                 self.status.set(f"Preisprofil exportiert · {ziel}")
             except (OSError, ValueError) as fehler:
                 messagebox.showerror("Preise exportieren", str(fehler), parent=self.root)
-
-    def aktion_speichern(self):
-        if self.tabs.select() == str(self.optionen_tab):
-            self.preise_exportieren()
-        else:
-            self.pdf_speichern()
 
 if __name__ == "__main__":
     root = tk.Tk()
